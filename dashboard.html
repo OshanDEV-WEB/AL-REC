@@ -42,7 +42,6 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Crop top & bottom YouTube branding edges inside player */
     .yt-clean-frame {
       position: relative;
       width: 100%;
@@ -85,18 +84,31 @@
         </a>
 
         <div class="flex items-center gap-2.5">
-          <!-- Admin Panel Button (Visible only to Admin Gmail) -->
           <button id="adminToggleBtn" onclick="openAdminModal('add')" class="hidden px-4 py-2 rounded-2xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition shadow-sm">
             ⚙ Admin Panel
           </button>
-
-          <!-- Profile & Logout Section -->
           <div id="userSection" class="flex items-center gap-2"></div>
         </div>
       </div>
     </header>
 
-    <!-- ERROR ALERT BANNER (Shows if Firestore Rules block data) -->
+    <!-- REAL-TIME NOTIFICATION / ANNOUNCEMENT BANNER -->
+    <div id="globalAlertBanner" class="hidden max-w-7xl mx-auto px-4 pt-4">
+      <div class="ios-glass bg-gradient-to-r from-amber-50/90 to-sky-50/90 border border-amber-300/80 rounded-3xl px-5 py-3.5 flex items-center justify-between gap-3 shadow-md">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-base shadow-sm shrink-0 animate-pulse">🔔</span>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700" id="alertTagText">Class Announcement</div>
+            <p class="text-xs sm:text-sm font-bold text-slate-900" id="alertMessageText">New recording uploaded!</p>
+          </div>
+        </div>
+        <button onclick="dismissAlert()" class="px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-slate-600 text-xs font-bold border border-slate-200 shrink-0">
+          Dismiss
+        </button>
+      </div>
+    </div>
+
+    <!-- ERROR ALERT BANNER -->
     <div id="dbErrorBanner" class="hidden max-w-7xl mx-auto px-4 pt-4">
       <div class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-700 font-semibold flex items-center justify-between">
         <span id="dbErrorText">Database connection issue.</span>
@@ -106,6 +118,30 @@
 
     <!-- MAIN CONTENT -->
     <main class="max-w-7xl mx-auto px-4 py-6">
+
+      <!-- LIVE ZOOM CLASS BANNER -->
+      <section id="liveZoomBanner" class="hidden mb-6 rounded-3xl p-5 bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white shadow-xl border border-sky-400/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-rose-600 flex items-center justify-center text-xl shadow-lg shadow-rose-600/40 shrink-0 animate-pulse">
+            📡
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[10px] font-extrabold uppercase tracking-wider">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span> LIVE ZOOM CLASS
+              </span>
+              <span id="liveSubjectBadge" class="text-xs font-bold text-sky-300">Subject</span>
+            </div>
+            <h2 id="liveTopicTitle" class="text-base sm:text-lg font-extrabold text-white mt-1">Live Class Session</h2>
+            <p id="liveCredentialsText" class="text-xs text-slate-300 mt-0.5 font-mono"></p>
+          </div>
+        </div>
+
+        <button onclick="joinLiveZoom()" class="w-full md:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:opacity-95 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-500/30 transition flex items-center justify-center gap-2 shrink-0">
+          <span>Join Live Zoom Class</span>
+          <span>↗</span>
+        </button>
+      </section>
 
       <!-- STUDENT WATCH STATS BANNER -->
       <section id="statsBanner" class="ios-glass rounded-3xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -148,7 +184,6 @@
           </select>
         </div>
 
-        <!-- Dynamic Subject Filter Pills -->
         <div id="subjectTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button onclick="selectSubject('ALL')" class="ios-pill active px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap">
             All Subjects
@@ -179,17 +214,59 @@
     </div>
   </footer>
 
-  <!-- CLEAN FULLSCREEN CINEMA PLAYER (NO YOUTUBE ICONS / AUTO-HIDE CONTROLS) -->
+  <!-- TIME ENDED POPUP MODAL (Students) -->
+  <div id="timeEndModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="ios-glass bg-white/95 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-3 font-bold">
+        ⏰
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Time Ended!</h3>
+      <p class="text-xs text-slate-600 mt-1.5 leading-relaxed" id="timeEndMessage">
+        The watch time window for this recording has expired.
+      </p>
+      <button onclick="document.getElementById('timeEndModal').classList.add('hidden')" class="mt-5 w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition">
+        Okay, Got It
+      </button>
+    </div>
+  </div>
+
+  <!-- EXTEND / RE-OPEN TIMER MODAL (Admin Only) -->
+  <div id="extendTimerModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="ios-glass bg-white/95 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">⏱ Extend / Re-open Access</h3>
+        <button onclick="document.getElementById('extendTimerModal').classList.add('hidden')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3" id="extendLessonTitle">Lesson Title</p>
+      <input type="hidden" id="extendRecId" />
+
+      <label class="block text-xs font-bold text-slate-700 mb-1">Set New Deadline Date & Time</label>
+      <input type="datetime-local" id="extendNewDate" class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-800 mb-3" />
+
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mb-4 cursor-pointer">
+        <input type="checkbox" id="extendSendAlert" checked class="w-4 h-4 accent-amber-500" />
+        <span>Notify students that access is re-opened</span>
+      </label>
+
+      <div class="flex flex-col gap-2">
+        <button onclick="applyNewDeadline(false)" class="w-full py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition">
+          Save New Deadline
+        </button>
+        <button onclick="applyNewDeadline(true)" class="w-full py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs transition">
+          Remove Timer (Unlimited Access)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLEAN FULLSCREEN CINEMA PLAYER -->
   <div id="playerModal" onmousemove="showPlayerHUD()" ontouchstart="showPlayerHUD()" class="fixed inset-0 z-50 bg-black hidden select-none overflow-hidden">
-    
     <div class="yt-clean-frame">
       <div id="ytPlayerContainer"></div>
     </div>
 
-    <!-- Transparent Interaction Layer: Tap screen to Play/Pause -->
     <div onclick="togglePlayPause()" class="absolute inset-0 z-10 cursor-pointer"></div>
 
-    <!-- Auto-Hiding Top Bar -->
     <div id="playerTopHUD" class="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 py-4 bg-gradient-to-b from-black/85 to-transparent text-white transition-opacity duration-300">
       <div class="flex items-center gap-3 truncate">
         <span id="playerSubjectBadge" class="px-2.5 py-0.5 rounded-lg bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold">SUBJECT</span>
@@ -200,7 +277,6 @@
       </button>
     </div>
 
-    <!-- Auto-Hiding Bottom Minimal Control Bar -->
     <div id="playerBottomHUD" class="absolute bottom-0 left-0 right-0 z-20 px-5 py-4 bg-gradient-to-t from-black/90 via-black/50 to-transparent text-white transition-opacity duration-300">
       <div class="flex items-center gap-3 mb-2.5">
         <span id="currentTimeText" class="text-[11px] font-mono text-slate-300 w-12">00:00</span>
@@ -237,7 +313,7 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL MODAL (ADD RECORDINGS + STUDENT WATCH REPORT) -->
+  <!-- ADMIN PANEL MODAL -->
   <div id="adminModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md hidden flex items-center justify-center p-4">
     <div class="ios-glass bg-white/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-4">
@@ -248,17 +324,22 @@
         <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
       </div>
 
-      <!-- Admin Navigation Tabs -->
-      <div class="flex gap-2 mb-5 bg-slate-100 p-1.5 rounded-2xl">
-        <button id="tabAddBtn" onclick="switchAdminTab('add')" class="flex-1 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition">
-          + Add Recording
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-5 bg-slate-100 p-1.5 rounded-2xl">
+        <button id="tabAddBtn" onclick="switchAdminTab('add')" class="py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition">
+          + Recording
         </button>
-        <button id="tabReportBtn" onclick="switchAdminTab('report')" class="flex-1 py-2 rounded-xl text-slate-600 font-bold text-xs transition">
-          📊 Student Watch Report
+        <button id="tabZoomBtn" onclick="switchAdminTab('zoom')" class="py-2 rounded-xl text-slate-600 font-bold text-xs transition">
+          📡 Live Zoom
+        </button>
+        <button id="tabAlertBtn" onclick="switchAdminTab('alert')" class="py-2 rounded-xl text-slate-600 font-bold text-xs transition">
+          🔔 Send Alert
+        </button>
+        <button id="tabReportBtn" onclick="switchAdminTab('report')" class="py-2 rounded-xl text-slate-600 font-bold text-xs transition">
+          📊 Report
         </button>
       </div>
 
-      <!-- TAB 1: ADD RECORDING FORM -->
+      <!-- TAB 1: ADD RECORDING -->
       <form id="adminAddTab" onsubmit="addRecording(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Subject Name</label>
@@ -284,18 +365,92 @@
             class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Class Date / Note (Optional)</label>
-          <input type="text" id="recDate" placeholder="e.g. 2026-11-29 • Theory Class"
-            class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Watch Deadline Timer (Optional)</label>
+            <input type="datetime-local" id="recExpiresAt"
+              class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <span class="text-[10px] text-slate-400">After this time, video locks with "Time Ended".</span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Class Date / Note (Optional)</label>
+            <input type="text" id="recDate" placeholder="e.g. 2026-11-29 • Theory"
+              class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
         </div>
+
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 bg-sky-50 p-3 rounded-2xl border border-sky-100 cursor-pointer">
+          <input type="checkbox" id="recAutoAlert" checked class="w-4 h-4 accent-sky-600" />
+          <span>Send instant notification banner to all students when published</span>
+        </label>
 
         <button type="submit" id="saveRecBtn" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition shadow-lg">
           Publish Recording
         </button>
       </form>
 
-      <!-- TAB 2: STUDENT WATCH REPORT TABLE -->
+      <!-- TAB 2: LIVE ZOOM -->
+      <div id="adminZoomTab" class="hidden space-y-4">
+        <form onsubmit="saveLiveZoom(event)" class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">Configure Live Zoom Session</span>
+            <span id="zoomStatusPill" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">OFFLINE</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input type="text" id="zoomSubject" required placeholder="Subject (e.g. ICT)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold" />
+            <input type="text" id="zoomTopic" required placeholder="Lesson Topic" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold" />
+          </div>
+          <input type="url" id="zoomUrl" required placeholder="Zoom Join Link (https://us02web.zoom.us/j/...)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input type="text" id="zoomMeetingId" placeholder="Meeting ID (Optional)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+            <input type="text" id="zoomPasscode" placeholder="Passcode (Optional)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+              📡 Go Live Now
+            </button>
+            <button type="button" onclick="endLiveZoom()" class="px-4 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs transition">
+              End Live
+            </button>
+          </div>
+        </form>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-extrabold text-slate-800">Live Zoom Attendance Log</h4>
+            <button onclick="loadZoomAttendance()" class="text-[11px] font-bold text-sky-600 hover:underline">↻ Refresh</button>
+          </div>
+          <div id="zoomAttendanceList" class="max-h-40 overflow-y-auto rounded-2xl border border-slate-200 divide-y divide-slate-100 text-xs bg-white">
+            <div class="p-4 text-center text-slate-400">No students joined yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SEND ALERT -->
+      <div id="adminAlertTab" class="hidden space-y-3.5">
+        <form onsubmit="sendCustomAlert(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Alert Title / Tag</label>
+            <input type="text" id="customAlertTag" required value="Class Notification"
+              class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Message to Students</label>
+            <textarea id="customAlertMsg" rows="3" required placeholder="e.g. අද ICT Recording එක upload කළා. හෙට රෑ 10.00ට කලින් බලලා ඉවර කරන්න!"
+              class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition shadow-md">
+              🔔 Broadcast Notification
+            </button>
+            <button type="button" onclick="clearGlobalAlert()" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+              Clear Alert
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 4: STUDENT REPORT -->
       <div id="adminReportTab" class="hidden space-y-3">
         <div class="flex items-center justify-between">
           <p class="text-xs text-slate-500 font-medium">Real-time watch completion across all logged-in students:</p>
@@ -328,13 +483,13 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ==========================================
     // 1. REPLACE WITH YOUR FIREBASE CONFIG
     // ==========================================
     const firebaseConfig = {
-     apiKey: "AIzaSyA2B6gzUdzVzYKmvatJZjW6ev_jqdEKF5M",
+      apiKey: "AIzaSyA2B6gzUdzVzYKmvatJZjW6ev_jqdEKF5M",
   authDomain: "classrec-e9de0.firebaseapp.com",
   projectId: "classrec-e9de0",
   storageBucket: "classrec-e9de0.firebasestorage.app",
@@ -342,21 +497,20 @@
   appId: "1:929941511297:web:19d55254b6de0e20584180"
     };
 
-    // Admin Gmail List (ඔයාගේ Admin Gmail එක මෙතනට දාන්න)
+    // Admin Gmail List
     const ADMIN_EMAILS = ["oshandissanayaka2025@gmail.com"];
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // State
     let currentUser = null;
     let isAdmin = false;
     let allRecordings = [];
     let userProgressMap = {};
     let selectedSubject = "ALL";
+    let currentLiveZoom = null;
 
-    // YouTube Player & HUD State
     let ytPlayer = null;
     let activeRecordingId = null;
     let progressInterval = null;
@@ -381,12 +535,24 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
+    function getRemainingLabel(expiresAtMs) {
+      if (!expiresAtMs) return null;
+      const diff = expiresAtMs - Date.now();
+      if (diff <= 0) return { expired: true, text: "Time Ended" };
+      const hrs = Math.floor(diff / (1000 * 60 * 60));
+      const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      if (hrs >= 24) {
+        const days = Math.floor(hrs / 24);
+        return { expired: false, text: `⏳ ${days}d ${hrs % 24}h left` };
+      }
+      return { expired: false, text: `⏳ ${hrs}h ${mins}m left` };
+    }
+
     window.logoutUser = async () => {
       await signOut(auth);
       window.location.href = "index.html";
     };
 
-    // Failsafe timeout: If Firebase takes too long, hide loader
     setTimeout(() => {
       const loader = document.getElementById("authGateLoader");
       if (loader && !loader.classList.contains("hidden")) {
@@ -394,7 +560,6 @@
       }
     }, 5000);
 
-    // Auth Guard & Listener
     onAuthStateChanged(auth, async (user) => {
       const loader = document.getElementById("authGateLoader");
 
@@ -407,7 +572,6 @@
       isAdmin = ADMIN_EMAILS.includes(user.email.toLowerCase());
       document.getElementById("adminToggleBtn").classList.toggle("hidden", !isAdmin);
 
-      // Update UI Profile immediately
       document.getElementById("welcomeText").textContent = `Welcome, ${user.displayName || user.email.split('@')[0]}!`;
       document.getElementById("userAvatar").src = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.email)}&background=0284c7&color=fff`;
       const roleBadge = document.getElementById("roleBadge");
@@ -424,10 +588,8 @@
         <button onclick="logoutUser()" class="px-3.5 py-2 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold hover:bg-rose-100 transition">Logout</button>
       `;
 
-      // Hide loader immediately once user is authenticated!
       loader.classList.add("hidden");
 
-      // Load Firestore data safely without blocking UI
       try {
         await setDoc(doc(db, "users", user.uid), {
           name: user.displayName || user.email.split('@')[0],
@@ -436,13 +598,85 @@
           lastActive: serverTimestamp()
         }, { merge: true });
       } catch (err) {
-        console.warn("User profile sync warning:", err.message);
+        console.warn("Profile sync warning:", err.message);
       }
 
+      listenToLiveSettings();
       await loadRecordings();
       await loadUserProgress();
       renderRecordings();
+
+      setInterval(() => renderRecordings(), 30000);
     });
+
+    function listenToLiveSettings() {
+      onSnapshot(doc(db, "settings", "liveZoom"), (snap) => {
+        const banner = document.getElementById("liveZoomBanner");
+        const pill = document.getElementById("zoomStatusPill");
+        if (snap.exists() && snap.data().isLive) {
+          currentLiveZoom = snap.data();
+          banner.classList.remove("hidden");
+          document.getElementById("liveSubjectBadge").textContent = currentLiveZoom.subject || "Live Class";
+          document.getElementById("liveTopicTitle").textContent = currentLiveZoom.topic || "Join Live Session";
+          const idPart = currentLiveZoom.meetingId ? `Meeting ID: ${currentLiveZoom.meetingId}` : "";
+          const passPart = currentLiveZoom.passcode ? ` | Passcode: ${currentLiveZoom.passcode}` : "";
+          document.getElementById("liveCredentialsText").textContent = idPart + passPart;
+
+          if (pill) {
+            pill.textContent = "LIVE NOW";
+            pill.className = "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600";
+          }
+        } else {
+          currentLiveZoom = null;
+          banner.classList.add("hidden");
+          if (pill) {
+            pill.textContent = "OFFLINE";
+            pill.className = "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600";
+          }
+        }
+      }, (err) => console.warn("Live zoom listener:", err.message));
+
+      onSnapshot(doc(db, "settings", "alertBanner"), (snap) => {
+        const alertBox = document.getElementById("globalAlertBanner");
+        if (snap.exists() && snap.data().active) {
+          const data = snap.data();
+          const dismissedId = localStorage.getItem("dismissedAlertId");
+          if (dismissedId !== String(data.updatedAtMs)) {
+            document.getElementById("alertTagText").textContent = data.tag || "Class Alert";
+            document.getElementById("alertMessageText").textContent = data.message || "";
+            alertBox.dataset.alertId = String(data.updatedAtMs);
+            alertBox.classList.remove("hidden");
+          }
+        } else {
+          alertBox.classList.add("hidden");
+        }
+      }, (err) => console.warn("Alert listener:", err.message));
+    }
+
+    window.dismissAlert = () => {
+      const alertBox = document.getElementById("globalAlertBanner");
+      if (alertBox.dataset.alertId) {
+        localStorage.setItem("dismissedAlertId", alertBox.dataset.alertId);
+      }
+      alertBox.classList.add("hidden");
+    };
+
+    window.joinLiveZoom = async () => {
+      if (!currentLiveZoom || !currentLiveZoom.zoomUrl) return;
+      if (currentUser) {
+        try {
+          await setDoc(doc(db, "live_attendance", currentUser.uid), {
+            name: currentUser.displayName || currentUser.email.split('@')[0],
+            email: currentUser.email,
+            topic: currentLiveZoom.topic || "",
+            joinedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+        } catch (e) {
+          console.warn("Attendance log error:", e);
+        }
+      }
+      window.open(currentLiveZoom.zoomUrl, "_blank");
+    };
 
     async function loadRecordings() {
       try {
@@ -539,26 +773,45 @@
         const isDone = pct >= 90;
         const thumbUrl = `https://img.youtube.com/vi/${rec.youtubeId}/hqdefault.jpg`;
 
+        const timerStatus = getRemainingLabel(rec.expiresAtMs);
+        const isExpired = timerStatus?.expired === true;
+
         return `
-          <div class="ios-glass video-card rounded-3xl overflow-hidden flex flex-col justify-between">
+          <div class="ios-glass video-card rounded-3xl overflow-hidden flex flex-col justify-between ${isExpired ? 'opacity-90' : ''}">
             <div>
               <div onclick="playRecording('${rec.id}')" class="relative aspect-video bg-slate-900 cursor-pointer group overflow-hidden">
-                <img src="${thumbUrl}" alt="${rec.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 opacity-95" />
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
+                <img src="${thumbUrl}" alt="${rec.title}" class="w-full h-full object-cover ${isExpired ? 'grayscale blur-[1px]' : 'group-hover:scale-105'} transition duration-500 opacity-95" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
                 
                 <div class="absolute inset-0 flex items-center justify-center">
-                  <div class="w-12 h-12 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-sky-600 shadow-xl group-hover:scale-110 transition">
-                    ▶
-                  </div>
+                  ${isExpired ? `
+                    <div class="px-4 py-2 rounded-2xl bg-rose-600/95 backdrop-blur-md text-white text-xs font-extrabold shadow-xl flex items-center gap-1.5">
+                      <span>🔒 Time Ended</span>
+                    </div>
+                  ` : `
+                    <div class="w-12 h-12 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-sky-600 shadow-xl group-hover:scale-110 transition">
+                      ▶
+                    </div>
+                  `}
                 </div>
 
                 <span class="absolute top-3 left-3 px-3 py-1 rounded-xl bg-white/90 backdrop-blur-md text-slate-900 text-[11px] font-extrabold shadow-sm">
                   ${rec.subject}
                 </span>
 
-                ${pct > 0 ? `
+                ${isExpired ? `
+                  <span class="absolute top-3 right-3 px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[10px] font-extrabold shadow-sm">
+                    Expired
+                  </span>
+                ` : (pct > 0 ? `
                   <span class="absolute top-3 right-3 px-2.5 py-1 rounded-xl ${isDone ? 'bg-emerald-500 text-white' : 'bg-sky-600 text-white'} text-[10px] font-extrabold shadow-sm">
                     ${isDone ? '✓ Completed' : `${pct}% Watched`}
+                  </span>
+                ` : '')}
+
+                ${timerStatus && !isExpired ? `
+                  <span class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-lg bg-amber-500/90 text-white text-[10px] font-bold">
+                    ${timerStatus.text}
                   </span>
                 ` : ''}
 
@@ -576,10 +829,19 @@
             </div>
 
             <div class="px-4 pb-4 pt-1 flex items-center justify-between gap-2">
-              <button onclick="playRecording('${rec.id}')" class="flex-1 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white font-bold text-xs transition">
-                ${pct > 5 && !isDone ? 'Resume Fullscreen' : 'Watch Fullscreen'}
-              </button>
+              ${isExpired ? `
+                <button onclick="playRecording('${rec.id}')" class="flex-1 py-2.5 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs">
+                  🔒 Time End
+                </button>
+              ` : `
+                <button onclick="playRecording('${rec.id}')" class="flex-1 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white font-bold text-xs transition">
+                  ${pct > 5 && !isDone ? 'Resume Fullscreen' : 'Watch Fullscreen'}
+                </button>
+              `}
               ${isAdmin ? `
+                <button onclick="openExtendModal('${rec.id}')" title="Extend or Set Timer" class="px-3 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white text-xs font-bold transition">
+                  ⏱
+                </button>
                 <button onclick="deleteRecording('${rec.id}')" title="Delete Recording" class="p-2.5 rounded-2xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-xs font-bold transition">
                   🗑
                 </button>
@@ -591,11 +853,68 @@
     };
 
     // ==========================================
-    // CLEAN FULLSCREEN PLAYER (NO YOUTUBE ICONS)
+    // ADMIN EXTEND / RE-OPEN TIMER LOGIC
+    // ==========================================
+    window.openExtendModal = (recId) => {
+      const rec = allRecordings.find(r => r.id === recId);
+      if (!rec) return;
+      document.getElementById("extendRecId").value = rec.id;
+      document.getElementById("extendLessonTitle").textContent = `${rec.subject} — ${rec.title}`;
+      document.getElementById("extendNewDate").value = "";
+      document.getElementById("extendTimerModal").classList.remove("hidden");
+    };
+
+    window.applyNewDeadline = async (makeUnlimited) => {
+      if (!isAdmin) return;
+      const recId = document.getElementById("extendRecId").value;
+      const rec = allRecordings.find(r => r.id === recId);
+      const newDateStr = document.getElementById("extendNewDate").value;
+      const sendAlert = document.getElementById("extendSendAlert").checked;
+
+      if (!makeUnlimited && !newDateStr) {
+        alert("Please pick a new deadline date & time, or click 'Remove Timer (Unlimited Access)'.");
+        return;
+      }
+
+      const newExpiresAtMs = makeUnlimited ? null : new Date(newDateStr).getTime();
+
+      try {
+        await updateDoc(doc(db, "recordings", recId), {
+          expiresAtMs: newExpiresAtMs
+        });
+
+        if (sendAlert && rec) {
+          const untilMsg = makeUnlimited ? "with unlimited access!" : `until ${new Date(newDateStr).toLocaleString()}!`;
+          await setDoc(doc(db, "settings", "alertBanner"), {
+            active: true,
+            tag: "Recording Re-Opened",
+            message: `"${rec.title}" (${rec.subject}) is now open again ${untilMsg}`,
+            updatedAtMs: Date.now()
+          });
+        }
+
+        document.getElementById("extendTimerModal").classList.add("hidden");
+        await loadRecordings();
+        renderRecordings();
+      } catch (err) {
+        alert("Failed to update timer: " + err.message);
+      }
+    };
+
+    // ==========================================
+    // CLEAN FULLSCREEN PLAYER (WITH EXPIRY GUARD)
     // ==========================================
     window.playRecording = (recId) => {
       const rec = allRecordings.find(r => r.id === recId);
       if (!rec) return;
+
+      if (rec.expiresAtMs && Date.now() > rec.expiresAtMs) {
+        const expDate = new Date(rec.expiresAtMs).toLocaleString();
+        document.getElementById("timeEndMessage").textContent =
+          `"${rec.title}" expired on ${expDate}. You can no longer play this recording.`;
+        document.getElementById("timeEndModal").classList.remove("hidden");
+        return;
+      }
 
       activeRecordingId = recId;
       const modal = document.getElementById("playerModal");
@@ -764,7 +1083,7 @@
     };
 
     // ==========================================
-    // ADMIN CONSOLE (ADD + STUDENT REPORT)
+    // ADMIN CONSOLE
     // ==========================================
     window.openAdminModal = (tab = "add") => {
       document.getElementById("adminModal").classList.remove("hidden");
@@ -776,22 +1095,157 @@
     };
 
     window.switchAdminTab = (tab) => {
-      const addTab = document.getElementById("adminAddTab");
-      const repTab = document.getElementById("adminReportTab");
-      const addBtn = document.getElementById("tabAddBtn");
-      const repBtn = document.getElementById("tabReportBtn");
+      const tabs = ["add", "zoom", "alert", "report"];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`admin${t.charAt(0).toUpperCase() + t.slice(1)}Tab`);
+        const btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
+        if (t === tab) {
+          panel.classList.remove("hidden");
+          btn.className = "py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition";
+        } else {
+          panel.classList.add("hidden");
+          btn.className = "py-2 rounded-xl text-slate-600 font-bold text-xs transition";
+        }
+      });
 
-      if (tab === "add") {
-        addTab.classList.remove("hidden");
-        repTab.classList.add("hidden");
-        addBtn.className = "flex-1 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition";
-        repBtn.className = "flex-1 py-2 rounded-xl text-slate-600 font-bold text-xs transition";
-      } else {
-        addTab.classList.add("hidden");
-        repTab.classList.remove("hidden");
-        repBtn.className = "flex-1 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition";
-        addBtn.className = "flex-1 py-2 rounded-xl text-slate-600 font-bold text-xs transition";
-        loadAllStudentsReport();
+      if (tab === "report") loadAllStudentsReport();
+      if (tab === "zoom") loadZoomAttendance();
+    };
+
+    window.addRecording = async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return alert("Unauthorized!");
+
+      const subject = document.getElementById("recSubject").value.trim();
+      const title = document.getElementById("recTitle").value.trim();
+      const rawUrl = document.getElementById("recYoutubeUrl").value.trim();
+      const dateNote = document.getElementById("recDate").value.trim();
+      const expiresInput = document.getElementById("recExpiresAt").value;
+      const sendAlert = document.getElementById("recAutoAlert").checked;
+      const youtubeId = extractYouTubeID(rawUrl);
+
+      if (!youtubeId) {
+        alert("Invalid YouTube Link! Please check the URL.");
+        return;
+      }
+
+      const expiresAtMs = expiresInput ? new Date(expiresInput).getTime() : null;
+
+      const btn = document.getElementById("saveRecBtn");
+      btn.disabled = true;
+      btn.textContent = "Publishing...";
+
+      try {
+        await addDoc(collection(db, "recordings"), {
+          subject,
+          title,
+          youtubeId,
+          dateNote,
+          expiresAtMs,
+          createdAt: serverTimestamp()
+        });
+
+        if (sendAlert) {
+          const deadlineNote = expiresInput ? ` (Available until ${new Date(expiresInput).toLocaleString()})` : "";
+          await setDoc(doc(db, "settings", "alertBanner"), {
+            active: true,
+            tag: `New ${subject} Recording`,
+            message: `${title} is now available!${deadlineNote}`,
+            updatedAtMs: Date.now()
+          });
+        }
+
+        e.target.reset();
+        closeAdminModal();
+        await loadRecordings();
+        renderRecordings();
+      } catch (err) {
+        alert("Error saving recording: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Publish Recording";
+      }
+    };
+
+    window.saveLiveZoom = async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+      try {
+        await setDoc(doc(db, "settings", "liveZoom"), {
+          isLive: true,
+          subject: document.getElementById("zoomSubject").value.trim(),
+          topic: document.getElementById("zoomTopic").value.trim(),
+          zoomUrl: document.getElementById("zoomUrl").value.trim(),
+          meetingId: document.getElementById("zoomMeetingId").value.trim(),
+          passcode: document.getElementById("zoomPasscode").value.trim(),
+          updatedAt: serverTimestamp()
+        });
+        alert("Live Zoom Class is now visible to all students!");
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    };
+
+    window.endLiveZoom = async () => {
+      if (!isAdmin) return;
+      try {
+        await setDoc(doc(db, "settings", "liveZoom"), { isLive: false }, { merge: true });
+        alert("Live Zoom session ended.");
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    };
+
+    window.loadZoomAttendance = async () => {
+      if (!isAdmin) return;
+      const list = document.getElementById("zoomAttendanceList");
+      try {
+        const snap = await getDocs(collection(db, "live_attendance"));
+        if (snap.empty) {
+          list.innerHTML = `<div class="p-4 text-center text-slate-400">No students joined yet.</div>`;
+          return;
+        }
+        list.innerHTML = snap.docs.map(d => {
+          const item = d.data();
+          return `
+            <div class="px-4 py-2.5 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-slate-800">${item.name}</div>
+                <div class="text-[10px] text-slate-400">${item.email}</div>
+              </div>
+              <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-lg">Joined ${item.joinedAt || ''}</span>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        list.innerHTML = `<div class="p-4 text-center text-rose-500">Error: ${err.message}</div>`;
+      }
+    };
+
+    window.sendCustomAlert = async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+      try {
+        await setDoc(doc(db, "settings", "alertBanner"), {
+          active: true,
+          tag: document.getElementById("customAlertTag").value.trim(),
+          message: document.getElementById("customAlertMsg").value.trim(),
+          updatedAtMs: Date.now()
+        });
+        alert("Notification sent to all students!");
+        closeAdminModal();
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    };
+
+    window.clearGlobalAlert = async () => {
+      if (!isAdmin) return;
+      try {
+        await setDoc(doc(db, "settings", "alertBanner"), { active: false }, { merge: true });
+        alert("Notification cleared.");
+      } catch (err) {
+        alert("Error: " + err.message);
       }
     };
 
@@ -836,45 +1290,6 @@
         tbody.innerHTML = rowsHtml || `<tr><td colspan="4" class="py-6 text-center text-slate-400">No students logged in yet.</td></tr>`;
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-rose-500">Error: ${err.message}</td></tr>`;
-      }
-    };
-
-    window.addRecording = async (e) => {
-      e.preventDefault();
-      if (!isAdmin) return alert("Unauthorized!");
-
-      const subject = document.getElementById("recSubject").value.trim();
-      const title = document.getElementById("recTitle").value.trim();
-      const rawUrl = document.getElementById("recYoutubeUrl").value.trim();
-      const dateNote = document.getElementById("recDate").value.trim();
-      const youtubeId = extractYouTubeID(rawUrl);
-
-      if (!youtubeId) {
-        alert("Invalid YouTube Link! Please check the URL.");
-        return;
-      }
-
-      const btn = document.getElementById("saveRecBtn");
-      btn.disabled = true;
-      btn.textContent = "Publishing...";
-
-      try {
-        await addDoc(collection(db, "recordings"), {
-          subject,
-          title,
-          youtubeId,
-          dateNote,
-          createdAt: serverTimestamp()
-        });
-        e.target.reset();
-        closeAdminModal();
-        await loadRecordings();
-        renderRecordings();
-      } catch (err) {
-        alert("Error saving recording: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Publish Recording";
       }
     };
 
