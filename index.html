@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassStream OS — Smart Learning & Class Recordings</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #ffffff 100%);
+      min-height: 100vh;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .ios-glass {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 50px -12px rgba(14, 165, 233, 0.16);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 10px 30px -8px rgba(2, 132, 199, 0.1);
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .glass-card:hover {
+      transform: translateY(-4px);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-18px) scale(1.04); }
+    }
+    .blob-1 { animation: floatSlow 8s ease-in-out infinite; }
+    .blob-2 { animation: floatSlow 10s ease-in-out infinite reverse; }
+  </style>
+</head>
+<body class="antialiased flex flex-col justify-between relative selection:bg-sky-200">
+
+  <!-- Ambient Sky-Blue Decorative Orbs -->
+  <div class="fixed -top-24 -left-24 w-96 h-96 bg-sky-300/30 rounded-full blur-3xl pointer-events-none blob-1"></div>
+  <div class="fixed top-1/2 -right-24 w-96 h-96 bg-cyan-300/25 rounded-full blur-3xl pointer-events-none blob-2"></div>
+
+  <!-- TOP NAVBAR -->
+  <header class="relative z-10 px-4 pt-4">
+    <nav class="max-w-6xl mx-auto ios-glass rounded-3xl px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-400 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-sky-500/30">
+          ▶
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-slate-900">ClassStream <span class="text-sky-600">OS</span></span>
+        </div>
+      </div>
+
+      <button onclick="openLoginModal()" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition shadow-lg shadow-sky-500/25 flex items-center gap-2">
+        <span>Dashboard</span>
+        <span>→</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- HERO SECTION -->
+  <main class="relative z-10 max-w-6xl mx-auto px-4 py-12 md:py-20 text-center">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full ios-glass text-xs font-bold text-sky-700 mb-6">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span>Next-Gen Online Class Recording Portal</span>
+    </div>
+
+    <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.12] max-w-3xl mx-auto">
+      Watch Every Class Recording in <span class="bg-gradient-to-r from-sky-600 to-cyan-500 bg-clip-text text-transparent">Cinema Fullscreen</span>
+    </h1>
+
+    <p class="mt-5 text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed font-medium">
+      Access all your subject recordings in one distraction-free portal. Automatic progress tracking, instant resume, and subject-wise organization.
+    </p>
+
+    <!-- Primary CTA Button -->
+    <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <button onclick="openLoginModal()" class="w-full sm:w-auto px-8 py-4 rounded-3xl bg-gradient-to-r from-sky-600 to-cyan-500 hover:opacity-95 text-white font-extrabold text-sm shadow-xl shadow-sky-500/30 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
+        <span>Dashboard</span>
+        <span class="text-lg">→</span>
+      </button>
+    </div>
+
+    <!-- 3 Feature Glass Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-16 text-left">
+      <div class="glass-card rounded-3xl p-6">
+        <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl mb-4 font-bold">⛶</div>
+        <h3 class="font-bold text-slate-900 text-base">Clean Auto-Fullscreen</h3>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Distraction-free cinema player with custom controls—no clutter, no external popups.</p>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mb-4 font-bold">📊</div>
+        <h3 class="font-bold text-slate-900 text-base">Auto Progress Sync</h3>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Automatically tracks watched percentages and resumes right where you paused.</p>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl mb-4 font-bold">📚</div>
+        <h3 class="font-bold text-slate-900 text-base">Multi-Subject Library</h3>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Filter recordings instantly by subject, lesson title, or unwatched status.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="relative z-10 px-4 pb-6 pt-4">
+    <div class="max-w-6xl mx-auto ios-glass rounded-3xl px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
+      <div>© 2026 ClassStream OS. All rights reserved.</div>
+      <div class="text-slate-700 font-bold">
+        Made with <span class="text-rose-500">❤</span> by <span class="text-sky-600">Oshan Dissanayaka</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- GOOGLE SIGN-IN POPUP MODAL -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="ios-glass bg-white/95 rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl relative">
+      <button onclick="closeLoginModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs">✕</button>
+
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-400 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg shadow-sky-500/30 mx-auto mb-4">
+        ▶
+      </div>
+
+      <h2 class="text-xl font-extrabold text-slate-900">Sign in to Continue</h2>
+      <p class="text-xs text-slate-500 mt-1.5 mb-6 leading-relaxed">
+        Sign in with your Google account to access the Class Recordings Dashboard & sync your watch progress.
+      </p>
+
+      <button id="googleLoginBtn" onclick="signInWithGoogle()" class="w-full py-3.5 px-4 rounded-2xl bg-white hover:bg-sky-50 text-slate-800 border border-slate-200 font-bold text-sm shadow-md transition flex items-center justify-center gap-3">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google" />
+        <span id="loginBtnText">Login with Google</span>
+      </button>
+
+      <p id="loginError" class="text-xs text-rose-600 font-semibold mt-3 hidden"></p>
+    </div>
+  </div>
+
+  <!-- FIREBASE AUTH REDIRECT LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    // ==========================================
+    // REPLACE WITH YOUR FIREBASE CONFIG
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2B6gzUdzVzYKmvatJZjW6ev_jqdEKF5M",
+  authDomain: "classrec-e9de0.firebaseapp.com",
+  projectId: "classrec-e9de0",
+  storageBucket: "classrec-e9de0.firebasestorage.app",
+  messagingSenderId: "929941511297",
+  appId: "1:929941511297:web:19d55254b6de0e20584180"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    let isAlreadyLoggedIn = false;
+
+    onAuthStateChanged(auth, (user) => {
+      isAlreadyLoggedIn = !!user;
+    });
+
+    window.openLoginModal = () => {
+      if (isAlreadyLoggedIn) {
+        window.location.href = "dashboard.html";
+        return;
+      }
+      document.getElementById("loginModal").classList.remove("hidden");
+    };
+
+    window.closeLoginModal = () => {
+      document.getElementById("loginModal").classList.add("hidden");
+    };
+
+    window.signInWithGoogle = async () => {
+      const btn = document.getElementById("googleLoginBtn");
+      const btnText = document.getElementById("loginBtnText");
+      const errEl = document.getElementById("loginError");
+
+      btn.disabled = true;
+      btnText.textContent = "Connecting to Google...";
+      errEl.classList.add("hidden");
+
+      try {
+        await signInWithPopup(auth, provider);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        errEl.textContent = "Login failed: " + err.message;
+        errEl.classList.remove("hidden");
+        btn.disabled = false;
+        btnText.textContent = "Login with Google";
+      }
+    };
+  </script>
+</body>
+</html>

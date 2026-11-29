@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — ClassStream OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 45%, #ffffff 100%);
+      min-height: 100vh;
+      color: #0f172a;
+    }
+    .ios-glass {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 12px 36px -8px rgba(14, 165, 233, 0.12);
+    }
+    .ios-pill {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(186, 230, 253, 0.8);
+      transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .ios-pill.active {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 8px 20px -4px rgba(2, 132, 199, 0.4);
+    }
+    .video-card {
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+    }
+    .video-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px -12px rgba(2, 132, 199, 0.2);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Crop top & bottom YouTube branding edges inside player */
+    .yt-clean-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+    .yt-clean-frame iframe {
+      position: absolute;
+      top: -60px;
+      left: 0;
+      width: 100%;
+      height: calc(100% + 120px);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="antialiased flex flex-col justify-between selection:bg-sky-200 selection:text-sky-900" oncontextmenu="return false;">
+
+  <!-- AUTH LOADING OVERLAY -->
+  <div id="authGateLoader" class="fixed inset-0 z-50 bg-sky-50/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 text-center">
+    <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-400 flex items-center justify-center text-white font-extrabold text-xl animate-bounce shadow-lg">
+      ▶
+    </div>
+    <p id="loaderStatusText" class="text-xs font-bold text-slate-600 mt-3">Verifying your Google Session...</p>
+  </div>
+
+  <div>
+    <!-- TOP NAVIGATION BAR -->
+    <header class="sticky top-0 z-40 px-4 pt-3">
+      <div class="max-w-7xl mx-auto ios-glass rounded-3xl px-5 py-3.5 flex items-center justify-between">
+        <a href="index.html" class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-400 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-sky-500/30">
+            ▶
+          </div>
+          <div>
+            <h1 class="font-extrabold text-lg tracking-tight text-slate-900 leading-none">ClassStream <span class="text-sky-600">OS</span></h1>
+            <p class="text-[11px] font-medium text-slate-500 mt-0.5">Student & Admin Portal</p>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Admin Panel Button (Visible only to Admin Gmail) -->
+          <button id="adminToggleBtn" onclick="openAdminModal('add')" class="hidden px-4 py-2 rounded-2xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition shadow-sm">
+            ⚙ Admin Panel
+          </button>
+
+          <!-- Profile & Logout Section -->
+          <div id="userSection" class="flex items-center gap-2"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ERROR ALERT BANNER (Shows if Firestore Rules block data) -->
+    <div id="dbErrorBanner" class="hidden max-w-7xl mx-auto px-4 pt-4">
+      <div class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-700 font-semibold flex items-center justify-between">
+        <span id="dbErrorText">Database connection issue.</span>
+        <button onclick="this.parentElement.parentElement.classList.add('hidden')" class="font-bold ml-3">✕</button>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+      <!-- STUDENT WATCH STATS BANNER -->
+      <section id="statsBanner" class="ios-glass rounded-3xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <img id="userAvatar" src="" alt="Avatar" class="w-12 h-12 rounded-2xl border-2 border-white shadow-md object-cover" />
+          <div>
+            <span id="roleBadge" class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">Student Account</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-1" id="welcomeText">Welcome back!</h2>
+            <p class="text-xs text-slate-500">Your watch progress syncs automatically with your Google account.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <div class="flex-1 sm:flex-initial bg-white/80 rounded-2xl px-4 py-2.5 border border-sky-100 text-center">
+            <div class="text-xl font-extrabold text-sky-600" id="statWatchedCount">0</div>
+            <div class="text-[11px] font-semibold text-slate-500">Started</div>
+          </div>
+          <div class="flex-1 sm:flex-initial bg-white/80 rounded-2xl px-4 py-2.5 border border-sky-100 text-center">
+            <div class="text-xl font-extrabold text-emerald-600" id="statCompletedCount">0</div>
+            <div class="text-[11px] font-semibold text-slate-500">Completed</div>
+          </div>
+          <div class="flex-1 sm:flex-initial bg-white/80 rounded-2xl px-4 py-2.5 border border-sky-100 text-center">
+            <div class="text-xl font-extrabold text-indigo-600" id="statOverallPercent">0%</div>
+            <div class="text-[11px] font-semibold text-slate-500">Progress</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEARCH & SUBJECT FILTER PILLS -->
+      <section class="mb-6 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input type="text" id="searchInput" oninput="renderRecordings()" placeholder="Search lesson title, subject, or topic..."
+              class="w-full ios-glass rounded-2xl pl-10 pr-4 py-3 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <span class="absolute left-3.5 top-3.5 text-slate-400 text-sm">🔍</span>
+          </div>
+          <select id="sortSelect" onchange="renderRecordings()" class="ios-glass rounded-2xl px-4 py-3 text-sm font-semibold text-slate-700 focus:outline-none">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="unwatched">Unwatched First</option>
+          </select>
+        </div>
+
+        <!-- Dynamic Subject Filter Pills -->
+        <div id="subjectTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="selectSubject('ALL')" class="ios-pill active px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap">
+            All Subjects
+          </button>
+        </div>
+      </section>
+
+      <!-- RECORDINGS GRID -->
+      <section id="recordingsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></section>
+
+      <!-- EMPTY STATE -->
+      <div id="emptyState" class="hidden ios-glass rounded-3xl p-12 text-center my-8">
+        <div class="text-4xl mb-3">🎬</div>
+        <h3 class="text-base font-bold text-slate-800">No Recordings Found</h3>
+        <p class="text-xs text-slate-500 mt-1">Select a different subject or add new recordings from the Admin Panel.</p>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="px-4 pb-6 pt-8">
+    <div class="max-w-7xl mx-auto ios-glass rounded-3xl px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
+      <div>© 2026 ClassStream OS. All rights reserved.</div>
+      <div class="text-slate-700 font-bold">
+        Made with <span class="text-rose-500">❤</span> by <span class="text-sky-600">Oshan Dissanayaka</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- CLEAN FULLSCREEN CINEMA PLAYER (NO YOUTUBE ICONS / AUTO-HIDE CONTROLS) -->
+  <div id="playerModal" onmousemove="showPlayerHUD()" ontouchstart="showPlayerHUD()" class="fixed inset-0 z-50 bg-black hidden select-none overflow-hidden">
+    
+    <div class="yt-clean-frame">
+      <div id="ytPlayerContainer"></div>
+    </div>
+
+    <!-- Transparent Interaction Layer: Tap screen to Play/Pause -->
+    <div onclick="togglePlayPause()" class="absolute inset-0 z-10 cursor-pointer"></div>
+
+    <!-- Auto-Hiding Top Bar -->
+    <div id="playerTopHUD" class="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 py-4 bg-gradient-to-b from-black/85 to-transparent text-white transition-opacity duration-300">
+      <div class="flex items-center gap-3 truncate">
+        <span id="playerSubjectBadge" class="px-2.5 py-0.5 rounded-lg bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold">SUBJECT</span>
+        <h3 id="playerTitle" class="text-sm font-bold truncate">Lesson Title</h3>
+      </div>
+      <button onclick="closePlayer()" class="px-4 py-1.5 rounded-2xl bg-white/15 hover:bg-rose-600 backdrop-blur-md text-xs font-bold transition">
+        ✕ Exit
+      </button>
+    </div>
+
+    <!-- Auto-Hiding Bottom Minimal Control Bar -->
+    <div id="playerBottomHUD" class="absolute bottom-0 left-0 right-0 z-20 px-5 py-4 bg-gradient-to-t from-black/90 via-black/50 to-transparent text-white transition-opacity duration-300">
+      <div class="flex items-center gap-3 mb-2.5">
+        <span id="currentTimeText" class="text-[11px] font-mono text-slate-300 w-12">00:00</span>
+        <input type="range" id="seekSlider" min="0" max="100" value="0" oninput="seekVideo(this.value)"
+          class="flex-1 h-1.5 bg-white/25 rounded-lg appearance-none cursor-pointer accent-sky-400" />
+        <span id="durationText" class="text-[11px] font-mono text-slate-300 w-12 text-right">00:00</span>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <button onclick="togglePlayPause()" id="hudPlayBtn" class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition">
+            ⏸ Pause
+          </button>
+          <button onclick="skipSeconds(-10)" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition">
+            ↺ 10s
+          </button>
+          <button onclick="skipSeconds(10)" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition">
+            10s ↻
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select onchange="changePlaybackSpeed(this.value)" class="bg-white/15 text-white text-xs font-bold rounded-xl px-2.5 py-1.5 focus:outline-none">
+            <option value="1" class="text-slate-900">1.0x</option>
+            <option value="1.25" class="text-slate-900">1.25x</option>
+            <option value="1.5" class="text-slate-900">1.5x</option>
+            <option value="2" class="text-slate-900">2.0x</option>
+          </select>
+          <button onclick="triggerNativeFullscreen()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">
+            ⛶
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL MODAL (ADD RECORDINGS + STUDENT WATCH REPORT) -->
+  <div id="adminModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="ios-glass bg-white/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-900 text-white px-2.5 py-0.5 rounded-full">Admin Console</span>
+          <h3 class="text-lg font-extrabold text-slate-900 mt-1">ClassStream Management</h3>
+        </div>
+        <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="flex gap-2 mb-5 bg-slate-100 p-1.5 rounded-2xl">
+        <button id="tabAddBtn" onclick="switchAdminTab('add')" class="flex-1 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition">
+          + Add Recording
+        </button>
+        <button id="tabReportBtn" onclick="switchAdminTab('report')" class="flex-1 py-2 rounded-xl text-slate-600 font-bold text-xs transition">
+          📊 Student Watch Report
+        </button>
+      </div>
+
+      <!-- TAB 1: ADD RECORDING FORM -->
+      <form id="adminAddTab" onsubmit="addRecording(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Subject Name</label>
+          <input type="text" id="recSubject" list="subjectSuggestions" required placeholder="e.g. Engineering Technology / ICT / SFT"
+            class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <datalist id="subjectSuggestions">
+            <option value="Engineering Technology (ET)">
+            <option value="Science for Technology (SFT)">
+            <option value="ICT">
+            <option value="Mathematics">
+          </datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Lesson / Recording Title</label>
+          <input type="text" id="recTitle" required placeholder="e.g. Lesson 04 - Thermodynamics Part 1"
+            class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">YouTube Video URL or ID</label>
+          <input type="text" id="recYoutubeUrl" required placeholder="https://youtu.be/xxxxxxxxxxx"
+            class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Class Date / Note (Optional)</label>
+          <input type="text" id="recDate" placeholder="e.g. 2026-11-29 • Theory Class"
+            class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <button type="submit" id="saveRecBtn" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition shadow-lg">
+          Publish Recording
+        </button>
+      </form>
+
+      <!-- TAB 2: STUDENT WATCH REPORT TABLE -->
+      <div id="adminReportTab" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-xs text-slate-500 font-medium">Real-time watch completion across all logged-in students:</p>
+          <button onclick="loadAllStudentsReport()" class="text-xs font-bold text-sky-600 hover:underline">↻ Refresh</button>
+        </div>
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase border-b border-slate-200">
+                <th class="py-3 px-4">Student</th>
+                <th class="py-3 px-3 text-center">Started</th>
+                <th class="py-3 px-3 text-center">Completed</th>
+                <th class="py-3 px-4 text-right">Overall %</th>
+              </tr>
+            </thead>
+            <tbody id="studentReportBody" class="divide-y divide-slate-100 text-xs">
+              <tr><td colspan="4" class="py-6 text-center text-slate-400">Loading student data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- YOUTUBE IFRAME API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <!-- FIREBASE & APP LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // ==========================================
+    // 1. REPLACE WITH YOUR FIREBASE CONFIG
+    // ==========================================
+    const firebaseConfig = {
+     apiKey: "AIzaSyA2B6gzUdzVzYKmvatJZjW6ev_jqdEKF5M",
+  authDomain: "classrec-e9de0.firebaseapp.com",
+  projectId: "classrec-e9de0",
+  storageBucket: "classrec-e9de0.firebasestorage.app",
+  messagingSenderId: "929941511297",
+  appId: "1:929941511297:web:19d55254b6de0e20584180"
+    };
+
+    // Admin Gmail List (ඔයාගේ Admin Gmail එක මෙතනට දාන්න)
+    const ADMIN_EMAILS = ["oshandissanayaka2025@gmail.com"];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // State
+    let currentUser = null;
+    let isAdmin = false;
+    let allRecordings = [];
+    let userProgressMap = {};
+    let selectedSubject = "ALL";
+
+    // YouTube Player & HUD State
+    let ytPlayer = null;
+    let activeRecordingId = null;
+    let progressInterval = null;
+    let hudTimer = null;
+
+    function showDbError(msg) {
+      const banner = document.getElementById("dbErrorBanner");
+      document.getElementById("dbErrorText").textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    function extractYouTubeID(url) {
+      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = url.trim().match(regExp);
+      return match ? match[1] : (url.trim().length === 11 ? url.trim() : null);
+    }
+
+    function formatTime(sec) {
+      if (!sec || isNaN(sec)) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    window.logoutUser = async () => {
+      await signOut(auth);
+      window.location.href = "index.html";
+    };
+
+    // Failsafe timeout: If Firebase takes too long, hide loader
+    setTimeout(() => {
+      const loader = document.getElementById("authGateLoader");
+      if (loader && !loader.classList.contains("hidden")) {
+        loader.classList.add("hidden");
+      }
+    }, 5000);
+
+    // Auth Guard & Listener
+    onAuthStateChanged(auth, async (user) => {
+      const loader = document.getElementById("authGateLoader");
+
+      if (!user) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      currentUser = user;
+      isAdmin = ADMIN_EMAILS.includes(user.email.toLowerCase());
+      document.getElementById("adminToggleBtn").classList.toggle("hidden", !isAdmin);
+
+      // Update UI Profile immediately
+      document.getElementById("welcomeText").textContent = `Welcome, ${user.displayName || user.email.split('@')[0]}!`;
+      document.getElementById("userAvatar").src = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.email)}&background=0284c7&color=fff`;
+      const roleBadge = document.getElementById("roleBadge");
+      roleBadge.textContent = isAdmin ? "Admin Account" : "Student Account";
+      roleBadge.className = isAdmin
+        ? "text-[10px] font-extrabold uppercase tracking-wider text-white bg-slate-900 px-2.5 py-0.5 rounded-full"
+        : "text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full";
+
+      document.getElementById("userSection").innerHTML = `
+        <div class="hidden md:flex items-center gap-2 bg-white/80 pl-1.5 pr-3 py-1 rounded-2xl border border-sky-100">
+          <img src="${user.photoURL || ''}" class="w-6 h-6 rounded-xl object-cover" />
+          <span class="text-xs font-bold text-slate-700">${user.displayName || user.email}</span>
+        </div>
+        <button onclick="logoutUser()" class="px-3.5 py-2 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold hover:bg-rose-100 transition">Logout</button>
+      `;
+
+      // Hide loader immediately once user is authenticated!
+      loader.classList.add("hidden");
+
+      // Load Firestore data safely without blocking UI
+      try {
+        await setDoc(doc(db, "users", user.uid), {
+          name: user.displayName || user.email.split('@')[0],
+          email: user.email,
+          photoURL: user.photoURL || "",
+          lastActive: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.warn("User profile sync warning:", err.message);
+      }
+
+      await loadRecordings();
+      await loadUserProgress();
+      renderRecordings();
+    });
+
+    async function loadRecordings() {
+      try {
+        const q = query(collection(db, "recordings"), orderBy("createdAt", "desc"));
+        const snapshot = await getDocs(q);
+        allRecordings = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        updateSubjectTabs();
+      } catch (err) {
+        console.error("Error loading recordings:", err);
+        showDbError("Firestore Error: " + err.message);
+      }
+    }
+
+    async function loadUserProgress() {
+      if (!currentUser) return;
+      try {
+        const progSnap = await getDocs(collection(db, "users", currentUser.uid, "progress"));
+        userProgressMap = {};
+        progSnap.forEach(d => {
+          userProgressMap[d.id] = d.data();
+        });
+        updateStatsBanner();
+      } catch (err) {
+        console.warn("Progress load warning:", err.message);
+      }
+    }
+
+    function updateStatsBanner() {
+      const total = allRecordings.length;
+      if (total === 0) return;
+
+      let started = 0;
+      let completed = 0;
+      let totalPercentSum = 0;
+
+      allRecordings.forEach(rec => {
+        const p = userProgressMap[rec.id]?.percent || 0;
+        if (p > 2) started++;
+        if (p >= 90) completed++;
+        totalPercentSum += p;
+      });
+
+      document.getElementById("statWatchedCount").textContent = started;
+      document.getElementById("statCompletedCount").textContent = completed;
+      document.getElementById("statOverallPercent").textContent = `${Math.round(totalPercentSum / total)}%`;
+    }
+
+    function updateSubjectTabs() {
+      const subjects = ["ALL", ...new Set(allRecordings.map(r => r.subject))];
+      const container = document.getElementById("subjectTabs");
+      container.innerHTML = subjects.map(sub => {
+        const activeClass = selectedSubject === sub ? "active" : "";
+        const label = sub === "ALL" ? "All Subjects" : sub;
+        return `<button onclick="selectSubject('${sub}')" class="ios-pill ${activeClass} px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap">${label}</button>`;
+      }).join("");
+    }
+
+    window.selectSubject = (sub) => {
+      selectedSubject = sub;
+      updateSubjectTabs();
+      renderRecordings();
+    };
+
+    window.renderRecordings = () => {
+      const grid = document.getElementById("recordingsGrid");
+      const emptyState = document.getElementById("emptyState");
+      const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+      const sortBy = document.getElementById("sortSelect").value;
+
+      let filtered = allRecordings.filter(rec => {
+        const matchSub = selectedSubject === "ALL" || rec.subject === selectedSubject;
+        const matchText = rec.title.toLowerCase().includes(searchTerm) || rec.subject.toLowerCase().includes(searchTerm);
+        return matchSub && matchText;
+      });
+
+      if (sortBy === "oldest") {
+        filtered = [...filtered].reverse();
+      } else if (sortBy === "unwatched") {
+        filtered = [...filtered].sort((a, b) => (userProgressMap[a.id]?.percent || 0) - (userProgressMap[b.id]?.percent || 0));
+      }
+
+      updateStatsBanner();
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = filtered.map(rec => {
+        const prog = userProgressMap[rec.id] || { percent: 0, seconds: 0 };
+        const pct = Math.min(100, Math.round(prog.percent || 0));
+        const isDone = pct >= 90;
+        const thumbUrl = `https://img.youtube.com/vi/${rec.youtubeId}/hqdefault.jpg`;
+
+        return `
+          <div class="ios-glass video-card rounded-3xl overflow-hidden flex flex-col justify-between">
+            <div>
+              <div onclick="playRecording('${rec.id}')" class="relative aspect-video bg-slate-900 cursor-pointer group overflow-hidden">
+                <img src="${thumbUrl}" alt="${rec.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 opacity-95" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
+                
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <div class="w-12 h-12 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-sky-600 shadow-xl group-hover:scale-110 transition">
+                    ▶
+                  </div>
+                </div>
+
+                <span class="absolute top-3 left-3 px-3 py-1 rounded-xl bg-white/90 backdrop-blur-md text-slate-900 text-[11px] font-extrabold shadow-sm">
+                  ${rec.subject}
+                </span>
+
+                ${pct > 0 ? `
+                  <span class="absolute top-3 right-3 px-2.5 py-1 rounded-xl ${isDone ? 'bg-emerald-500 text-white' : 'bg-sky-600 text-white'} text-[10px] font-extrabold shadow-sm">
+                    ${isDone ? '✓ Completed' : `${pct}% Watched`}
+                  </span>
+                ` : ''}
+
+                <div class="absolute bottom-0 left-0 right-0 h-1.5 bg-white/30">
+                  <div class="h-full ${isDone ? 'bg-emerald-400' : 'bg-sky-400'} transition-all duration-300" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="p-4">
+                <h3 onclick="playRecording('${rec.id}')" class="font-bold text-slate-900 text-sm leading-snug cursor-pointer hover:text-sky-600 transition line-clamp-2">
+                  ${rec.title}
+                </h3>
+                <p class="text-xs text-slate-500 mt-1.5 font-medium">${rec.dateNote || 'Recorded Session'}</p>
+              </div>
+            </div>
+
+            <div class="px-4 pb-4 pt-1 flex items-center justify-between gap-2">
+              <button onclick="playRecording('${rec.id}')" class="flex-1 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white font-bold text-xs transition">
+                ${pct > 5 && !isDone ? 'Resume Fullscreen' : 'Watch Fullscreen'}
+              </button>
+              ${isAdmin ? `
+                <button onclick="deleteRecording('${rec.id}')" title="Delete Recording" class="p-2.5 rounded-2xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-xs font-bold transition">
+                  🗑
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    // ==========================================
+    // CLEAN FULLSCREEN PLAYER (NO YOUTUBE ICONS)
+    // ==========================================
+    window.playRecording = (recId) => {
+      const rec = allRecordings.find(r => r.id === recId);
+      if (!rec) return;
+
+      activeRecordingId = recId;
+      const modal = document.getElementById("playerModal");
+      document.getElementById("playerTitle").textContent = rec.title;
+      document.getElementById("playerSubjectBadge").textContent = rec.subject;
+      modal.classList.remove("hidden");
+
+      triggerNativeFullscreen();
+      showPlayerHUD();
+
+      const startSeconds = userProgressMap[recId]?.seconds || 0;
+
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        ytPlayer.loadVideoById({
+          videoId: rec.youtubeId,
+          startSeconds: startSeconds > 5 ? startSeconds : 0
+        });
+      } else {
+        ytPlayer = new YT.Player("ytPlayerContainer", {
+          videoId: rec.youtubeId,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            rel: 0,
+            showinfo: 0,
+            playsinline: 1,
+            start: startSeconds > 5 ? Math.floor(startSeconds) : 0
+          },
+          events: {
+            onReady: (event) => {
+              event.target.playVideo();
+            },
+            onStateChange: (event) => {
+              const btn = document.getElementById("hudPlayBtn");
+              if (event.data === YT.PlayerState.PLAYING) {
+                btn.textContent = "⏸ Pause";
+                startProgressTracking();
+              } else {
+                btn.textContent = "▶ Play";
+                stopProgressTracking();
+                saveCurrentProgress();
+              }
+            }
+          }
+        });
+      }
+    };
+
+    window.showPlayerHUD = () => {
+      const topHUD = document.getElementById("playerTopHUD");
+      const bottomHUD = document.getElementById("playerBottomHUD");
+      topHUD.classList.remove("opacity-0", "pointer-events-none");
+      bottomHUD.classList.remove("opacity-0", "pointer-events-none");
+
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => {
+        if (ytPlayer && typeof ytPlayer.getPlayerState === "function" && ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) {
+          topHUD.classList.add("opacity-0", "pointer-events-none");
+          bottomHUD.classList.add("opacity-0", "pointer-events-none");
+        }
+      }, 2500);
+    };
+
+    window.togglePlayPause = () => {
+      showPlayerHUD();
+      if (!ytPlayer || typeof ytPlayer.getPlayerState !== "function") return;
+      if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) {
+        ytPlayer.pauseVideo();
+      } else {
+        ytPlayer.playVideo();
+      }
+    };
+
+    window.skipSeconds = (delta) => {
+      showPlayerHUD();
+      if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+      const target = Math.max(0, ytPlayer.getCurrentTime() + delta);
+      ytPlayer.seekTo(target, true);
+    };
+
+    window.seekVideo = (percentVal) => {
+      showPlayerHUD();
+      if (!ytPlayer || typeof ytPlayer.getDuration !== "function") return;
+      const dur = ytPlayer.getDuration();
+      ytPlayer.seekTo((percentVal / 100) * dur, true);
+    };
+
+    window.changePlaybackSpeed = (rate) => {
+      if (ytPlayer && typeof ytPlayer.setPlaybackRate === "function") {
+        ytPlayer.setPlaybackRate(parseFloat(rate));
+      }
+    };
+
+    window.triggerNativeFullscreen = () => {
+      const elem = document.getElementById("playerModal");
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen();
+      }
+    };
+
+    function startProgressTracking() {
+      stopProgressTracking();
+      let saveCounter = 0;
+      progressInterval = setInterval(() => {
+        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+        const cur = ytPlayer.getCurrentTime();
+        const dur = ytPlayer.getDuration();
+        if (dur > 0) {
+          document.getElementById("currentTimeText").textContent = formatTime(cur);
+          document.getElementById("durationText").textContent = formatTime(dur);
+          document.getElementById("seekSlider").value = (cur / dur) * 100;
+        }
+        saveCounter++;
+        if (saveCounter >= 5) {
+          saveCounter = 0;
+          saveCurrentProgress();
+        }
+      }, 1000);
+    }
+
+    function stopProgressTracking() {
+      if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+      }
+    }
+
+    async function saveCurrentProgress() {
+      if (!currentUser || !activeRecordingId || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+      const current = ytPlayer.getCurrentTime();
+      const duration = ytPlayer.getDuration();
+      if (!duration || duration <= 0) return;
+
+      const percent = Math.min(100, Math.round((current / duration) * 100));
+      userProgressMap[activeRecordingId] = { percent, seconds: Math.floor(current) };
+
+      try {
+        await setDoc(doc(db, "users", currentUser.uid, "progress", activeRecordingId), {
+          percent,
+          seconds: Math.floor(current),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (e) {
+        console.error("Progress save error:", e);
+      }
+    }
+
+    window.closePlayer = async () => {
+      stopProgressTracking();
+      await saveCurrentProgress();
+      if (ytPlayer && typeof ytPlayer.stopVideo === "function") {
+        ytPlayer.stopVideo();
+      }
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      document.getElementById("playerModal").classList.add("hidden");
+      activeRecordingId = null;
+      renderRecordings();
+    };
+
+    // ==========================================
+    // ADMIN CONSOLE (ADD + STUDENT REPORT)
+    // ==========================================
+    window.openAdminModal = (tab = "add") => {
+      document.getElementById("adminModal").classList.remove("hidden");
+      switchAdminTab(tab);
+    };
+
+    window.closeAdminModal = () => {
+      document.getElementById("adminModal").classList.add("hidden");
+    };
+
+    window.switchAdminTab = (tab) => {
+      const addTab = document.getElementById("adminAddTab");
+      const repTab = document.getElementById("adminReportTab");
+      const addBtn = document.getElementById("tabAddBtn");
+      const repBtn = document.getElementById("tabReportBtn");
+
+      if (tab === "add") {
+        addTab.classList.remove("hidden");
+        repTab.classList.add("hidden");
+        addBtn.className = "flex-1 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition";
+        repBtn.className = "flex-1 py-2 rounded-xl text-slate-600 font-bold text-xs transition";
+      } else {
+        addTab.classList.add("hidden");
+        repTab.classList.remove("hidden");
+        repBtn.className = "flex-1 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-sm transition";
+        addBtn.className = "flex-1 py-2 rounded-xl text-slate-600 font-bold text-xs transition";
+        loadAllStudentsReport();
+      }
+    };
+
+    window.loadAllStudentsReport = async () => {
+      if (!isAdmin) return;
+      const tbody = document.getElementById("studentReportBody");
+      tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Loading student report...</td></tr>`;
+
+      try {
+        const usersSnap = await getDocs(collection(db, "users"));
+        const totalVids = allRecordings.length || 1;
+        let rowsHtml = "";
+
+        for (const uDoc of usersSnap.docs) {
+          const uData = uDoc.data();
+          const pSnap = await getDocs(collection(db, "users", uDoc.id, "progress"));
+          let started = 0;
+          let completed = 0;
+          let sumPct = 0;
+
+          pSnap.forEach(p => {
+            const pct = p.data().percent || 0;
+            if (pct > 2) started++;
+            if (pct >= 90) completed++;
+            sumPct += pct;
+          });
+
+          const overall = Math.round(sumPct / totalVids);
+          rowsHtml += `
+            <tr class="hover:bg-sky-50/50">
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-800">${uData.name || 'Student'}</div>
+                <div class="text-[11px] text-slate-400">${uData.email || ''}</div>
+              </td>
+              <td class="py-3 px-3 text-center font-bold text-sky-600">${started} / ${allRecordings.length}</td>
+              <td class="py-3 px-3 text-center font-bold text-emerald-600">${completed}</td>
+              <td class="py-3 px-4 text-right font-extrabold text-indigo-600">${overall}%</td>
+            </tr>
+          `;
+        }
+
+        tbody.innerHTML = rowsHtml || `<tr><td colspan="4" class="py-6 text-center text-slate-400">No students logged in yet.</td></tr>`;
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-rose-500">Error: ${err.message}</td></tr>`;
+      }
+    };
+
+    window.addRecording = async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return alert("Unauthorized!");
+
+      const subject = document.getElementById("recSubject").value.trim();
+      const title = document.getElementById("recTitle").value.trim();
+      const rawUrl = document.getElementById("recYoutubeUrl").value.trim();
+      const dateNote = document.getElementById("recDate").value.trim();
+      const youtubeId = extractYouTubeID(rawUrl);
+
+      if (!youtubeId) {
+        alert("Invalid YouTube Link! Please check the URL.");
+        return;
+      }
+
+      const btn = document.getElementById("saveRecBtn");
+      btn.disabled = true;
+      btn.textContent = "Publishing...";
+
+      try {
+        await addDoc(collection(db, "recordings"), {
+          subject,
+          title,
+          youtubeId,
+          dateNote,
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        closeAdminModal();
+        await loadRecordings();
+        renderRecordings();
+      } catch (err) {
+        alert("Error saving recording: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Publish Recording";
+      }
+    };
+
+    window.deleteRecording = async (id) => {
+      if (!isAdmin) return;
+      if (!confirm("Delete this recording permanently?")) return;
+      try {
+        await deleteDoc(doc(db, "recordings", id));
+        await loadRecordings();
+        renderRecordings();
+      } catch (err) {
+        alert("Delete failed: " + err.message);
+      }
+    };
+  </script>
+</body>
+</html>
